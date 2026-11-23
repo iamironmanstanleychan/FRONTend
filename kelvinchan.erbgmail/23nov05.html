@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart 示範</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        .product,
+        .cart {
+            border: 1px solid #ccc;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        #status {
+            color: green;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>購物車示範</h1>
+
+    <div class="product">
+        <h2>無線滑鼠</h2>
+        <p>價格：HK$100</p>
+        <p id="stock">庫存：3 件</p>
+
+        <button id="addBtn">加入購物車</button>
+        <button id="restockBtn">補貨 3 件</button>
+
+        <p id="status" role="status">商品有貨</p>
+    </div>
+
+    <div class="cart">
+        <h2>購物車</h2>
+        <p>商品數量：<span id="quantity">0</span></p>
+        <p>總金額：HK$<span id="total">0</span></p>
+    </div>
+
+    <script>
+        const addBtn = document.querySelector("#addBtn");
+        const restockBtn = document.querySelector("#restockBtn");
+
+        const stockText = document.querySelector("#stock");
+        const statusText = document.querySelector("#status");
+        const quantityText = document.querySelector("#quantity");
+        const totalText = document.querySelector("#total");
+
+        let stock = 3;
+        let quantity = 0;
+        const price = 100;
+
+        // 加入購物車的函式
+        function addToCart() {
+            stock--;
+            quantity++;
+
+            stockText.textContent = `庫存：${stock} 件`;
+            quantityText.textContent = quantity;
+            totalText.textContent = quantity * price;
+
+            // 如果庫存已經用完
+            if (stock === 0) {
+                statusText.textContent = "商品售罄！";
+                statusText.style.color = "red";
+
+                // 移除事件監聽器
+                addBtn.removeEventListener("click", addToCart);
+
+                // 停用按鈕
+                addBtn.disabled = true;
+            }
+        }
+
+        // 補貨的函式
+        function restock() {
+            stock += 3;
+
+            stockText.textContent = `庫存：${stock} 件`;
+            statusText.textContent = "補貨成功！";
+            statusText.style.color = "green";
+
+            // 重新加入事件監聽器
+            addBtn.addEventListener("click", addToCart);
+
+            // 重新啟用按鈕
+            addBtn.disabled = false;
+        }
+
+        // 初始加入事件監聽器
+        addBtn.addEventListener("click", addToCart);
+
+        // 補貨按鈕的事件監聽器
+        restockBtn.addEventListener("click", restock);
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圖片選擇器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 30px;
+            background: #f5f5f5;
+        }
+
+        img {
+            width: 450px;
+            max-width: 100%;
+            height: 280px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        #info {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>圖片選擇器</h1>
+
+    <img
+        id="photo"
+        src="https://picsum.photos/id/10/600/400"
+        alt="風景圖片 1"
+        title="這是第一張圖片"
+    >
+
+    <p>選擇你想顯示的圖片：</p>
+
+    <button type="button" onclick="changePhoto(10)">圖片 1</button>
+    <button type="button" onclick="changePhoto(20)">圖片 2</button>
+    <button type="button" onclick="changePhoto(30)">圖片 3</button>
+    <button type="button" onclick="changePhoto(40)">圖片 4</button>
+
+    <hr>
+
+    <button type="button" onclick="showInfo()">讀取圖片屬性</button>
+    <button type="button" onclick="addTitle()">加入 Title</button>
+    <button type="button" onclick="removeTitle()">移除 Title</button>
+    <button type="button" onclick="checkTitle()">檢查 Title</button>
+    <button type="button" onclick="togglePhoto()">顯示／隱藏圖片</button>
+
+    <div id="info" role="status" aria-live="polite">
+        請按上方按鈕操作圖片
+    </div>
+
+    <script>
+        const photo = document.querySelector("#photo");
+        const info = document.querySelector("#info");
+
+        // 1. setAttribute()：更換圖片
+        function changePhoto(id) {
+            photo.setAttribute(
+                "src",
+                `https://picsum.photos/id/${id}/600/400`
+            );
+
+            photo.setAttribute("alt", `風景圖片 ${id}`);
+
+            // 確保更換圖片時會顯示
+            photo.removeAttribute("hidden");
+
+            info.textContent = `已切換至圖片 ${id}`;
+        }
+
+        // 2. getAttribute()：讀取圖片屬性
+        function showInfo() {
+            const src = photo.getAttribute("src");
+            const alt = photo.getAttribute("alt");
+            const title = photo.getAttribute("title");
+
+            info.textContent =
+                `src：${src}\nalt：${alt}\ntitle：${title}`;
+
+            info.style.whiteSpace = "pre-line";
+        }
+
+        // 3. setAttribute()：加入 title
+        function addTitle() {
+            photo.setAttribute("title", "這是一張漂亮的風景圖片");
+            info.textContent = "已加入 title 屬性，滑鼠移到圖片上試試！";
+        }
+
+        // 4. removeAttribute()：移除 title
+        function removeTitle() {
+            photo.removeAttribute("title");
+            info.textContent = "已移除 title 屬性";
+        }
+
+        // 5. hasAttribute()：檢查 title 是否存在
+        function checkTitle() {
+            const result = photo.hasAttribute("title");
+
+            info.textContent = result
+                ? "圖片有 title 屬性"
+                : "圖片沒有 title 屬性";
+        }
+
+        // 6. toggleAttribute()：切換 hidden
+        function togglePhoto() {
+            photo.toggleAttribute("hidden");
+
+            const hidden = photo.hasAttribute("hidden");
+
+            info.textContent = hidden
+                ? "圖片已隱藏"
+                : "圖片已顯示";
+        }
+    </script>
+
+</body>
+</html>

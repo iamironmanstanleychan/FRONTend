@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>addEventListener vs 事件委託 Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 20px;
+            background: #f5f7fb;
+            color: #222;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .desc {
+            margin-bottom: 20px;
+            color: #555;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #2563eb;
+            color: white;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #eef2ff;
+            margin-bottom: 8px;
+            padding: 10px 12px;
+            border-radius: 8px;
+        }
+
+        .delete-btn {
+            background: #dc2626;
+        }
+
+        .delete-btn:hover {
+            background: #b91c1c;
+        }
+
+        .note {
+            margin-top: 12px;
+            font-size: 14px;
+            color: #666;
+            background: #fafafa;
+            border-left: 4px solid #ccc;
+            padding: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>動態待辦清單：兩種事件處理方式</h1>
+    <p class="desc">
+        左邊示範：每次新增 <code>&lt;li&gt;</code> 時，立即為刪除按鈕加 <code>addEventListener()</code><br>
+        右邊示範：只在 <code>&lt;ul&gt;</code> 上加一個事件委託監聽器
+    </p>
+
+    <div class="container">
+        <!-- 做法甲 -->
+        <section class="panel">
+            <h2>（甲）逐個新項目綁事件</h2>
+            <div class="controls">
+                <button id="addItemA" type="button">新增項目</button>
+            </div>
+            <ul id="listA"></ul>
+            <div class="note">
+                每新增一個項目，都會為該項目入面嘅「刪除」按鈕個別加一次事件監聽器。
+            </div>
+        </section>
+
+        <!-- 做法乙 -->
+        <section class="panel">
+            <h2>（乙）在 ul 做事件委託</h2>
+            <div class="controls">
+                <button id="addItemB" type="button">新增項目</button>
+            </div>
+            <ul id="listB"></ul>
+            <div class="note">
+                無論之後新增幾多個項目，都唔使再逐個綁事件，只靠 <code>ul</code> 一個監聽器處理。
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const listA = document.getElementById('listA');
+        const listB = document.getElementById('listB');
+        const addItemA = document.getElementById('addItemA');
+        const addItemB = document.getElementById('addItemB');
+
+        let countA = 1;
+        let countB = 1;
+
+        // （甲）每次建立新 li 時，立即幫按鈕加事件
+        addItemA.addEventListener('click', function () {
+            const li = document.createElement('li');
+            li.innerHTML = `
+        <span>待辦事項 A-${countA}</span>
+        <button type="button" class="delete-btn">刪除</button>
+      `;
+
+            const deleteBtn = li.querySelector('.delete-btn');
+            deleteBtn.addEventListener('click', function () {
+                li.remove();
+            });
+
+            listA.appendChild(li);
+            countA++;
+        });
+
+        // （乙）新增 li 時唔綁按鈕事件
+        addItemB.addEventListener('click', function () {
+            const li = document.createElement('li');
+            li.innerHTML = `
+        <span>待辦事項 B-${countB}</span>
+        <button type="button" class="delete-btn">刪除</button>
+      `;
+
+            listB.appendChild(li);
+            countB++;
+        });
+
+        // 只在 ul 上綁一次 click 事件
+        listB.addEventListener('click', function (event) {
+            const deleteBtn = event.target.closest('.delete-btn');
+
+            if (!deleteBtn) {
+                return;
+            }
+
+            const li = deleteBtn.closest('li');
+            if (li) {
+                li.remove();
+            }
+        });
+    </script>
+</body>
+
+</html>

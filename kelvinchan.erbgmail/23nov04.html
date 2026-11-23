@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>classList 真實應用：商品卡片</title>
+    <style>
+        body {
+            max-width: 600px;
+            margin: 32px auto;
+            padding: 0 20px;
+            font-family: system-ui, sans-serif;
+            line-height: 1.6;
+        }
+
+        /* 兩種主題 */
+        body.light { background-color: #f3f4f6; color: #1f2937; }
+        body.dark { background-color: #111827; color: #f9fafb; }
+
+        .product {
+            margin: 20px 0;
+            padding: 24px;
+            border: 1px solid #94a3b8;
+            border-radius: 12px;
+        }
+
+        .light .product { background-color: white; }
+        .dark .product { background-color: #1f2937; }
+        .product-image { font-size: 72px; text-align: center; }
+        .price { font-size: 24px; font-weight: bold; }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: 1px solid #64748b;
+            border-radius: 6px;
+            background-color: #f8fafc;
+            color: #1f2937;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button:focus-visible {
+            outline: 3px solid #0284c7;
+            outline-offset: 3px;
+        }
+
+        /* 加入 is-favorite 後，收藏按鈕會改變外觀 */
+        #favoriteBtn.is-favorite {
+            background-color: #be123c;
+            border-color: #be123c;
+            color: white;
+        }
+
+        #themeBtn[aria-pressed="true"] { background-color: #dbeafe; }
+
+        /* 詳情預設隱藏；加入 is-open 後顯示 */
+        .details {
+            display: none;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #94a3b8;
+        }
+
+        .details.is-open { display: block; }
+        #message { min-height: 1.6em; }
+    </style>
+</head>
+<body class="light">
+    <main>
+        <h1>生活小店</h1>
+        <button type="button" id="themeBtn" aria-pressed="false">深色模式</button>
+
+        <article class="product">
+            <div class="product-image" aria-hidden="true">☕</div>
+            <h2>陶瓷咖啡杯</h2>
+            <p>一杯咖啡，開始新嘅一日。</p>
+            <p class="price">HK$88</p>
+
+            <div class="actions">
+                <button type="button" id="favoriteBtn" aria-pressed="false">
+                    <span id="favoriteIcon" aria-hidden="true">♡</span> 收藏商品
+                </button>
+                <button type="button" id="detailsBtn"
+                    aria-expanded="false" aria-controls="details">商品詳情</button>
+            </div>
+
+            <section id="details" class="details" aria-labelledby="detailsTitle">
+                <h3 id="detailsTitle">商品資料</h3>
+                <ul>
+                    <li>容量：350 毫升</li>
+                    <li>材質：陶瓷</li>
+                    <li>顏色：米白色</li>
+                </ul>
+            </section>
+        </article>
+
+        <p id="message" role="status">可以收藏商品、查看詳情，或者切換深色模式。</p>
+        <p><small>教學用示範商品；重新整理頁面後，所有狀態會重設。</small></p>
+    </main>
+
+    <script>
+        const favoriteBtn = document.querySelector("#favoriteBtn");
+        const favoriteIcon = document.querySelector("#favoriteIcon");
+        const detailsBtn = document.querySelector("#detailsBtn");
+        const details = document.querySelector("#details");
+        const themeBtn = document.querySelector("#themeBtn");
+        const message = document.querySelector("#message");
+
+        // 1. 收藏商品：toggle() 加入或移除收藏狀態
+        favoriteBtn.addEventListener("click", () => {
+            const isFavorite = favoriteBtn.classList.toggle("is-favorite");
+
+            favoriteIcon.textContent = isFavorite ? "♥" : "♡";
+            favoriteBtn.setAttribute("aria-pressed", String(isFavorite));
+            message.textContent = isFavorite ? "已加入收藏。" : "已取消收藏。";
+        });
+
+        // 2. 商品詳情：contains() 判斷，再用 add() / remove() 改變狀態
+        detailsBtn.addEventListener("click", () => {
+            if (details.classList.contains("is-open")) {
+                details.classList.remove("is-open");
+                detailsBtn.setAttribute("aria-expanded", "false");
+                message.textContent = "已收起商品詳情。";
+            } else {
+                details.classList.add("is-open");
+                detailsBtn.setAttribute("aria-expanded", "true");
+                message.textContent = "已展開商品詳情。";
+            }
+        });
+
+        // 3. 切換主題：replace() 將一個主題 class 換成另一個
+        themeBtn.addEventListener("click", () => {
+            if (document.body.classList.contains("light")) {
+                document.body.classList.replace("light", "dark");
+                themeBtn.setAttribute("aria-pressed", "true");
+                message.textContent = "已切換深色模式。";
+            } else {
+                document.body.classList.replace("dark", "light");
+                themeBtn.setAttribute("aria-pressed", "false");
+                message.textContent = "已切換淺色模式。";
+            }
+        });
+    </script>
+</body>
+</html>

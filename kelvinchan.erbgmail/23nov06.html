@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ctrl/Cmd + S 快捷鍵 Demo</title>
+</head>
+
+<body>
+    <h1>Ctrl/Cmd + S 快捷鍵 Demo</h1>
+    <p>請按 Ctrl/Cmd + S，然後打開瀏覽器 Console 查看結果。</p>
+
+    <script>
+        const ua = navigator.userAgent;
+
+        if (ua.includes("Windows")) {
+            console.log("Windows");
+            document.addEventListener('keydown', function (event) {
+            if (event.ctrlKey && event.key.toLowerCase() === 's') {
+                event.preventDefault();
+                console.log('已儲存');
+            }
+            if (event.ctrlKey && event.key.toLowerCase() === 'p') {
+                event.preventDefault();
+                console.log('已列印');
+            }
+        });
+        } else if (ua.includes("Macintosh")) {
+            console.log("macOS");
+            document.addEventListener('keydown', function (event) {
+                if (event.metaKey && event.key.toLowerCase() === 's') {
+                    event.preventDefault();
+                    console.log('已儲存');
+                }
+                if (event.metaKey && event.key.toLowerCase() === 'p') {
+                    event.preventDefault();
+                    console.log('已列印');
+                }
+            });
+        } else {
+            console.log("其他作業系統");
+        }
+        console.log(ua);
+
+
+    </script>
+</body>
+
+</html>
