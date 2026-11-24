@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="JavaScript 表單操作完整示範：元素獲取、讀值設值、Select、Checkbox、Radio、送出驗證、即時驗證及 debounce。" />
+    <title>NorthStar Market｜會員註冊與配送設定示範</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f4f7fb;
+            --surface: #ffffff;
+            --surface-muted: #f8fafc;
+            --text: #172033;
+            --muted: #5d6879;
+            --line: #d9e0ea;
+            --primary: #2457d6;
+            --primary-dark: #173e9f;
+            --danger: #b42318;
+            --danger-bg: #fff4f2;
+            --success: #087443;
+            --success-bg: #ecfdf3;
+            --warning-bg: #fffaeb;
+            --focus: #83adff;
+            --shadow: 0 18px 45px rgba(31, 42, 68, 0.10);
+            --radius: 18px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #eef4ff 0, var(--bg) 260px);
+            color: var(--text);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.55;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button,
+        input[type="checkbox"],
+        input[type="radio"],
+        select {
+            cursor: pointer;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="tel"],
+        select {
+            width: 100%;
+            min-height: 46px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+            padding: 0.72rem 0.82rem;
+            transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+        }
+
+        input:focus,
+        select:focus,
+        button:focus-visible {
+            outline: 3px solid var(--focus);
+            outline: 3px solid color-mix(in srgb, var(--focus) 55%, transparent);
+            outline-offset: 2px;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.10);
+        }
+
+        input.error,
+        select.error,
+        .choice-group.error {
+            border-color: var(--danger);
+            background: var(--danger-bg);
+            box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.08);
+        }
+
+        .site-header {
+            padding: 2.4rem 1rem 1.4rem;
+        }
+
+        .header-inner,
+        .layout {
+            width: min(1120px, calc(100% - 2rem));
+            margin: 0 auto;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+        }
+
+        .brand-mark {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 8px 20px rgba(36, 87, 214, 0.25);
+        }
+
+        h1 {
+            max-width: 760px;
+            margin: 1rem 0 0.55rem;
+            font-size: clamp(2rem, 5vw, 3.35rem);
+            line-height: 1.08;
+            letter-spacing: -0.04em;
+        }
+
+        .lead {
+            max-width: 760px;
+            margin: 0;
+            color: var(--muted);
+            font-size: 1.05rem;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(290px, 0.8fr);
+            gap: 1.4rem;
+            align-items: start;
+            padding-bottom: 3rem;
+        }
+
+        .card {
+            border: 1px solid rgba(217, 224, 234, 0.85);
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: var(--shadow);
+        }
+
+        .form-card {
+            padding: clamp(1rem, 3vw, 1.7rem);
+        }
+
+        .notice {
+            margin: 0 0 1.3rem;
+            border-left: 4px solid var(--primary);
+            border-radius: 10px;
+            background: #f3f7ff;
+            padding: 0.9rem 1rem;
+            color: #27406f;
+        }
+
+        fieldset {
+            margin: 0;
+            border: 0;
+            padding: 0;
+        }
+
+        fieldset+fieldset {
+            margin-top: 1.75rem;
+            border-top: 1px solid var(--line);
+            padding-top: 1.5rem;
+        }
+
+        legend {
+            width: 100%;
+            margin-bottom: 1rem;
+            padding: 0;
+            font-size: 1.1rem;
+            font-weight: 800;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .field {
+            min-width: 0;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        label,
+        .label-text {
+            display: inline-block;
+            margin-bottom: 0.38rem;
+            font-weight: 700;
+        }
+
+        .required-mark {
+            color: var(--danger);
+        }
+
+        .hint,
+        .counter {
+            margin: 0.35rem 0 0;
+            color: var(--muted);
+            font-size: 0.87rem;
+        }
+
+        .error-message {
+            display: none;
+            margin: 0.35rem 0 0;
+            color: var(--danger);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .success-message {
+            display: none;
+            margin: 0.35rem 0 0;
+            color: var(--success);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .password-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0.55rem;
+            align-items: center;
+        }
+
+        .secondary-button,
+        .ghost-button,
+        .primary-button {
+            min-height: 44px;
+            border-radius: 10px;
+            padding: 0.68rem 0.95rem;
+            font-weight: 800;
+            transition: transform 120ms ease, background 160ms ease, border-color 160ms ease;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .primary-button {
+            border: 1px solid var(--primary);
+            background: var(--primary);
+            color: white;
+        }
+
+        .primary-button:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+        }
+
+        .secondary-button {
+            border: 1px solid #b8c7e8;
+            background: #f4f7ff;
+            color: #24427f;
+        }
+
+        .secondary-button:hover {
+            background: #e8efff;
+        }
+
+        .ghost-button {
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .ghost-button:hover {
+            background: var(--surface-muted);
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.58;
+        }
+
+        .inline-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 0.75rem;
+        }
+
+        .choice-group {
+            display: grid;
+            gap: 0.65rem;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            padding: 0.7rem;
+        }
+
+        .choice-card,
+        .check-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.65rem;
+            margin: 0;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface-muted);
+            padding: 0.78rem;
+            font-weight: 600;
+        }
+
+        .choice-card:has(input:checked),
+        .check-row:has(input:checked) {
+            border-color: #97b2ef;
+            background: #f3f7ff;
+        }
+
+        .choice-card input,
+        .check-row input {
+            flex: 0 0 auto;
+            width: 1.1rem;
+            height: 1.1rem;
+            margin: 0.18rem 0 0;
+            accent-color: var(--primary);
+        }
+
+        .choice-copy {
+            display: grid;
+            gap: 0.1rem;
+        }
+
+        .choice-copy small {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .error-summary,
+        .success-panel {
+            display: none;
+            margin: 0 0 1.1rem;
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .error-summary {
+            border: 1px solid #f2b8b5;
+            background: var(--danger-bg);
+            color: #7a271a;
+        }
+
+        .success-panel {
+            border: 1px solid #a6e3c4;
+            background: var(--success-bg);
+            color: #085d3b;
+        }
+
+        .error-summary h2,
+        .success-panel h2 {
+            margin: 0 0 0.45rem;
+            font-size: 1rem;
+        }
+
+        .error-summary ul {
+            margin: 0;
+            padding-left: 1.25rem;
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.7rem;
+            margin-top: 1.5rem;
+            border-top: 1px solid var(--line);
+            padding-top: 1.2rem;
+        }
+
+        .sidebar {
+            display: grid;
+            gap: 1rem;
+            position: sticky;
+            top: 1rem;
+        }
+
+        .side-card {
+            padding: 1.1rem;
+        }
+
+        .side-card h2 {
+            margin: 0 0 0.8rem;
+            font-size: 1.05rem;
+        }
+
+        .live-list {
+            display: grid;
+            gap: 0.7rem;
+            margin: 0;
+        }
+
+        .live-list div {
+            display: grid;
+            grid-template-columns: 7.2rem minmax(0, 1fr);
+            gap: 0.55rem;
+            border-bottom: 1px dashed var(--line);
+            padding-bottom: 0.55rem;
+        }
+
+        .live-list div:last-child {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .live-list dt {
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .live-list dd {
+            min-width: 0;
+            margin: 0;
+            overflow-wrap: anywhere;
+            font-weight: 750;
+        }
+
+        .tech-list {
+            margin: 0;
+            padding-left: 1.15rem;
+            color: var(--muted);
+        }
+
+        .tech-list li+li {
+            margin-top: 0.42rem;
+        }
+
+        code {
+            border-radius: 5px;
+            background: #eef2f8;
+            color: #23345d;
+            padding: 0.08rem 0.3rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.88em;
+        }
+
+        .debug-output {
+            min-height: 170px;
+            margin: 0;
+            overflow: auto;
+            border-radius: 12px;
+            background: #101827;
+            color: #d9e7ff;
+            padding: 0.9rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font: 0.82rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .status-line {
+            min-height: 1.5rem;
+            margin: 0.65rem 0 0;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        footer {
+            padding: 0 1rem 2rem;
+            color: var(--muted);
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 880px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+        }
+
+        @media (max-width: 620px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .field.full {
+                grid-column: auto;
+            }
+
+            .password-row {
+                grid-template-columns: 1fr;
+            }
+
+            .form-actions>button {
+                flex: 1 1 100%;
+            }
+
+            .live-list div {
+                grid-template-columns: 1fr;
+                gap: 0.15rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">N</span>
+                <span>NorthStar Market</span>
+            </div>
+            <h1>會員註冊與配送設定</h1>
+            <p class="lead">
+                一個貼近真實電商開發嘅 JavaScript 表單示範：由讀取欄位、設定預設值、動態更新配送地區，
+                到即時驗證同送出前總檢查，一次過完整展示。
+            </p>
+        </div>
+    </header>
+
+    <main class="layout">
+        <section class="card form-card" aria-labelledby="formTitle">
+            <p class="notice" id="formTitle">
+                <strong>情景：</strong>顧客建立購物帳戶並設定常用配送方式。呢個示範只會喺瀏覽器本機處理資料，唔會真正傳送到伺服器；正式網站仍然必須喺後端重新驗證所有資料。
+            </p>
+
+            <div id="errorSummary" class="error-summary" role="alert" tabindex="-1" aria-labelledby="errorSummaryTitle">
+                <h2 id="errorSummaryTitle">請修正以下資料：</h2>
+                <ul id="errorSummaryList"></ul>
+            </div>
+
+            <div id="successPanel" class="success-panel" role="status" aria-live="polite" tabindex="-1">
+                <h2>示範註冊完成</h2>
+                <p id="successMessage"></p>
+            </div>
+
+            <form id="registrationForm" novalidate>
+                <fieldset>
+                    <legend>1. 帳戶資料</legend>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="username">用戶名 <span class="required-mark" aria-hidden="true">*</span></label>
+                            <input id="username" name="username" type="text" autocomplete="username" minlength="3"
+                                maxlength="20" aria-describedby="usernameHint usernameError usernameSuccess" required />
+                            <p id="usernameHint" class="hint">3–20 個字元，只可使用英文字母、數字或底線。</p>
+                            <p id="usernameError" class="error-message"></p>
+                            <p id="usernameSuccess" class="success-message">格式正確，可以使用。</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="email">電郵地址 <span class="required-mark" aria-hidden="true">*</span></label>
+                            <input id="email" name="email" type="email" autocomplete="email" inputmode="email"
+                                aria-describedby="emailHint emailError" required />
+                            <p id="emailHint" class="hint">用作登入、訂單通知同重設密碼。</p>
+                            <p id="emailError" class="error-message"></p>
+                        </div>
+
+                        <div class="field full">
+                            <label for="password">密碼 <span class="required-mark" aria-hidden="true">*</span></label>
+                            <div class="password-row">
+                                <input id="password" name="password" type="password" autocomplete="new-password"
+                                    minlength="8" aria-describedby="passwordHint passwordError" required />
+                                <button id="togglePassword" class="ghost-button" type="button" aria-pressed="false">
+                                    顯示密碼
+                                </button>
+                            </div>
+                            <p id="passwordHint" class="hint">至少 8 個字元，並包含英文字母同數字。</p>
+                            <p id="passwordError" class="error-message"></p>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>2. 配送資料</legend>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="country">配送地區 <span class="required-mark" aria-hidden="true">*</span></label>
+                            <select id="country" name="country" aria-describedby="countryHint countryError" required>
+                                <option value="">請選擇地區</option>
+                                <option value="HK">香港</option>
+                                <option value="MO">澳門</option>
+                                <option value="TW">台灣</option>
+                            </select>
+                            <p id="countryHint" class="hint">顯示文字同程式使用嘅 value 可以唔同。</p>
+                            <p id="countryError" class="error-message"></p>
+                            <div class="inline-actions">
+                                <button id="syncRegions" class="secondary-button" type="button">模擬同步新配送區域</button>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="phone">聯絡電話 <span class="required-mark" aria-hidden="true">*</span></label>
+                            <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"
+                                aria-describedby="phoneHint phoneError" required />
+                            <p id="phoneHint" class="hint">可輸入空格、括號或「+」，程式會先整理再驗證。</p>
+                            <p id="phoneError" class="error-message"></p>
+                        </div>
+
+                        <div class="field full">
+                            <label for="address">送貨地址 <span class="required-mark" aria-hidden="true">*</span></label>
+                            <input id="address" name="address" type="text" autocomplete="street-address" maxlength="100"
+                                aria-describedby="addressHint addressError" required />
+                            <p id="addressHint" class="hint">請輸入大廈、街道、地區及單位。</p>
+                            <p id="addressError" class="error-message"></p>
+                        </div>
+
+                        <div class="field full">
+                            <span class="label-text" id="deliveryLegend">常用配送方式 <span class="required-mark"
+                                    aria-hidden="true">*</span></span>
+                            <div id="deliveryGroup" class="choice-group" role="radiogroup"
+                                aria-labelledby="deliveryLegend" aria-describedby="deliveryError">
+                                <label class="choice-card">
+                                    <input type="radio" name="deliveryMethod" value="standard" />
+                                    <span class="choice-copy">
+                                        <span>標準配送</span>
+                                        <small>3–5 個工作天，滿指定金額免運費。</small>
+                                    </span>
+                                </label>
+                                <label class="choice-card">
+                                    <input type="radio" name="deliveryMethod" value="express" />
+                                    <span class="choice-copy">
+                                        <span>特快配送</span>
+                                        <small>1–2 個工作天，適合急件。</small>
+                                    </span>
+                                </label>
+                                <label class="choice-card">
+                                    <input type="radio" name="deliveryMethod" value="pickup" />
+                                    <span class="choice-copy">
+                                        <span>門市自取</span>
+                                        <small>收到通知後到指定門市領取。</small>
+                                    </span>
+                                </label>
+                            </div>
+                            <p id="deliveryError" class="error-message"></p>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>3. 通知與同意</legend>
+                    <div class="form-grid">
+                        <div class="field full">
+                            <label class="check-row">
+                                <input id="newsletter" name="newsletter" type="checkbox" value="yes" />
+                                <span class="choice-copy">
+                                    <span>接收新品同優惠通知</span>
+                                    <small>可隨時喺會員中心取消訂閱。</small>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div class="field full">
+                            <label class="check-row" id="termsRow">
+                                <input id="agreeTerms" name="agreeTerms" type="checkbox" value="yes"
+                                    aria-describedby="termsError" />
+                                <span class="choice-copy">
+                                    <span>我已閱讀並同意服務條款及私隱政策 <span class="required-mark"
+                                            aria-hidden="true">*</span></span>
+                                    <small>真實網站唔應該預先幫使用者勾選法律同意項目。</small>
+                                </span>
+                            </label>
+                            <p id="termsError" class="error-message"></p>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="form-actions">
+                    <button id="fillDemo" class="secondary-button" type="button">填入示範資料</button>
+                    <button id="applyPreferences" class="secondary-button" type="button">套用常用偏好</button>
+                    <button id="readValues" class="ghost-button" type="button">讀取目前資料</button>
+                    <button id="clearForm" class="ghost-button" type="button">清空表單</button>
+                    <button class="primary-button" type="submit">建立帳戶</button>
+                </div>
+
+                <p id="actionStatus" class="status-line" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <aside class="sidebar" aria-label="示範資訊">
+            <section class="card side-card" aria-labelledby="previewTitle">
+                <h2 id="previewTitle">即時資料預覽</h2>
+                <dl class="live-list">
+                    <div>
+                        <dt>用戶名 value</dt>
+                        <dd id="previewUsername">尚未輸入</dd>
+                    </div>
+                    <div>
+                        <dt>地區 value</dt>
+                        <dd id="previewCountryValue">未選擇</dd>
+                    </div>
+                    <div>
+                        <dt>地區 text</dt>
+                        <dd id="previewCountryText">未選擇</dd>
+                    </div>
+                    <div>
+                        <dt>配送 radio</dt>
+                        <dd id="previewDelivery">未選擇</dd>
+                    </div>
+                    <div>
+                        <dt>優惠 checkbox</dt>
+                        <dd id="previewNewsletter">false（未勾選）</dd>
+                    </div>
+                    <div>
+                        <dt>條款 checkbox</dt>
+                        <dd id="previewTerms">false（未勾選）</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="card side-card" aria-labelledby="techTitle">
+                <h2 id="techTitle">本頁展示嘅 JavaScript 技術</h2>
+                <ol class="tech-list">
+                    <li><code>getElementById()</code>、<code>form.elements</code>、<code>querySelector()</code></li>
+                    <li><code>.value</code> 讀取、設定、清空，同 <code>.trim()</code></li>
+                    <li><code>select.options</code>、<code>selectedIndex</code>、<code>.text</code></li>
+                    <li><code>createElement()</code> ＋ <code>appendChild()</code> 動態加選項</li>
+                    <li><code>.checked</code>、Radio 同組 <code>name</code>、<code>for...of</code> ＋ <code>break</code></li>
+                    <li><code>submit</code>、<code>preventDefault()</code>、錯誤陣列、正規表達式</li>
+                    <li><code>input</code>、<code>blur</code>、<code>change</code>、<code>classList</code>、debounce</li>
+                </ol>
+            </section>
+
+            <section class="card side-card" aria-labelledby="debugTitle">
+                <h2 id="debugTitle">技術觀察台</h2>
+                <pre id="debugOutput" class="debug-output" aria-live="polite">按「讀取目前資料」查看 JavaScript 讀到嘅內容。</pre>
+            </section>
+        </aside>
+    </main>
+
+    <footer>
+        教學示範：資料只會留喺目前頁面，重新整理後會消失。
+    </footer>
+
+    <noscript>
+        <p style="margin: 1rem; padding: 1rem; background: #fff4f2; color: #7a271a;">
+            呢個示範需要啟用 JavaScript 先可以運作。
+        </p>
+    </noscript>
+
+    <script>
+        "use strict";
+
+        /* =========================================================
+           1. 獲取表單與欄位元素
+           ========================================================= */
+        const form = document.getElementById("registrationForm");
+
+        // form.elements 中括號內使用 HTML 的 name，而唔係 id。
+        const usernameInput = form.elements["username"];
+        const emailInput = form.elements["email"];
+
+        // 用 CSS 選擇器喺表單範圍內尋找密碼欄位。
+        // 呢行喺頁面載入時執行；之後即使切換成 type="text"，變數仍然指向同一個元素。
+        const passwordInput = form.querySelector("input[type='password']");
+
+        const countrySelect = document.getElementById("country");
+        const phoneInput = document.getElementById("phone");
+        const addressInput = document.getElementById("address");
+        const newsletterCheckbox = document.getElementById("newsletter");
+        const agreeTermsCheckbox = document.getElementById("agreeTerms");
+
+        // 同一組 Radio 必須使用相同 name，所以可以一次過抓出整組。
+        const deliveryRadios = document.getElementsByName("deliveryMethod");
+
+        const usernameError = document.getElementById("usernameError");
+        const usernameSuccess = document.getElementById("usernameSuccess");
+        const emailError = document.getElementById("emailError");
+        const passwordError = document.getElementById("passwordError");
+        const countryError = document.getElementById("countryError");
+        const phoneError = document.getElementById("phoneError");
+        const addressError = document.getElementById("addressError");
+        const deliveryError = document.getElementById("deliveryError");
+        const termsError = document.getElementById("termsError");
+
+        const deliveryGroup = document.getElementById("deliveryGroup");
+        const termsRow = document.getElementById("termsRow");
+        const errorSummary = document.getElementById("errorSummary");
+        const errorSummaryList = document.getElementById("errorSummaryList");
+        const successPanel = document.getElementById("successPanel");
+        const successMessage = document.getElementById("successMessage");
+        const actionStatus = document.getElementById("actionStatus");
+        const debugOutput = document.getElementById("debugOutput");
+
+        /* =========================================================
+           2. 共用工具：錯誤顯示、Radio 讀值、debounce
+           ========================================================= */
+        function showFieldError(input, errorElement, message) {
+            errorElement.textContent = message;
+            errorElement.style.display = "block";
+            input.classList.add("error");
+            input.setAttribute("aria-invalid", "true");
+        }
+
+        function clearFieldError(input, errorElement) {
+            errorElement.textContent = "";
+            errorElement.style.display = "none";
+            input.classList.remove("error");
+            input.setAttribute("aria-invalid", "false");
+        }
+
+        function getSelectedDelivery() {
+            let selectedDelivery = "";
+
+            // 逐個檢查 Radio；找到已選中項目後用 break 停止迴圈。
+            for (const radio of deliveryRadios) {
+                if (radio.checked) {
+                    selectedDelivery = radio.value;
+                    break;
+                }
+            }
+
+            return selectedDelivery;
+        }
+
+        function debounce(callback, delay = 350) {
+            let timerId;
+
+            return function debouncedFunction(...args) {
+                window.clearTimeout(timerId);
+                timerId = window.setTimeout(() => callback.apply(this, args), delay);
+            };
+        }
+
+        function setActionStatus(message) {
+            actionStatus.textContent = message;
+        }
+
+        /* =========================================================
+           3. 驗證函式：回傳空字串代表通過，否則回傳錯誤訊息
+           ========================================================= */
+        function validateUsername(showEmptyError = true) {
+            const value = usernameInput.value.trim();
+            let message = "";
+
+            if (value === "") {
+                message = showEmptyError ? "請輸入用戶名。" : "";
+            } else if (value.length < 3) {
+                message = "用戶名至少需要 3 個字元。";
+            } else if (value.length > 20) {
+                message = "用戶名不可超過 20 個字元。";
+            } else if (!/^[A-Za-z0-9_]+$/.test(value)) {
+                message = "用戶名只可使用英文字母、數字或底線。";
+            }
+
+            if (message) {
+                showFieldError(usernameInput, usernameError, message);
+                usernameSuccess.style.display = "none";
+            } else {
+                clearFieldError(usernameInput, usernameError);
+                usernameSuccess.style.display = value ? "block" : "none";
+            }
+
+            return message;
+        }
+
+        function validateEmail(showEmptyError = true) {
+            const value = emailInput.value.trim();
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            let message = "";
+
+            if (value === "") {
+                message = showEmptyError ? "請輸入電郵地址。" : "";
+            } else if (!emailPattern.test(value)) {
+                message = "請輸入有效嘅電郵地址，例如 name@example.com。";
+            }
+
+            if (message) {
+                showFieldError(emailInput, emailError, message);
+            } else {
+                clearFieldError(emailInput, emailError);
+            }
+
+            return message;
+        }
+
+        function validatePassword(showEmptyError = true) {
+            const value = passwordInput.value;
+            let message = "";
+
+            if (value === "") {
+                message = showEmptyError ? "請輸入密碼。" : "";
+            } else if (value.length < 8) {
+                message = "密碼至少需要 8 個字元。";
+            } else if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) {
+                message = "密碼需要同時包含英文字母同數字。";
+            }
+
+            if (message) {
+                showFieldError(passwordInput, passwordError, message);
+            } else {
+                clearFieldError(passwordInput, passwordError);
+            }
+
+            return message;
+        }
+
+        function validateCountry() {
+            const message = countrySelect.value ? "" : "請選擇配送地區。";
+
+            if (message) {
+                showFieldError(countrySelect, countryError, message);
+            } else {
+                clearFieldError(countrySelect, countryError);
+            }
+
+            return message;
+        }
+
+        function validatePhone(showEmptyError = true) {
+            const rawValue = phoneInput.value.trim();
+            const normalizedValue = rawValue.replace(/[\s()+-]/g, "");
+            let message = "";
+
+            if (rawValue === "") {
+                message = showEmptyError ? "請輸入聯絡電話。" : "";
+            } else if (!/^\d{8,15}$/.test(normalizedValue)) {
+                message = "電話號碼整理後應為 8–15 位數字。";
+            }
+
+            if (message) {
+                showFieldError(phoneInput, phoneError, message);
+            } else {
+                clearFieldError(phoneInput, phoneError);
+            }
+
+            return message;
+        }
+
+        function validateAddress(showEmptyError = true) {
+            const value = addressInput.value.trim();
+            let message = "";
+
+            if (value === "") {
+                message = showEmptyError ? "請輸入送貨地址。" : "";
+            } else if (value.length < 8) {
+                message = "地址資料太短，請加入街道、大廈或單位資料。";
+            }
+
+            if (message) {
+                showFieldError(addressInput, addressError, message);
+            } else {
+                clearFieldError(addressInput, addressError);
+            }
+
+            return message;
+        }
+
+        function validateDelivery() {
+            const selectedDelivery = getSelectedDelivery();
+            const message = selectedDelivery ? "" : "請選擇常用配送方式。";
+
+            if (message) {
+                deliveryError.textContent = message;
+                deliveryError.style.display = "block";
+                deliveryGroup.classList.add("error");
+                deliveryGroup.setAttribute("aria-invalid", "true");
+            } else {
+                deliveryError.textContent = "";
+                deliveryError.style.display = "none";
+                deliveryGroup.classList.remove("error");
+                deliveryGroup.setAttribute("aria-invalid", "false");
+            }
+
+            return message;
+        }
+
+        function validateTerms() {
+            const message = agreeTermsCheckbox.checked ? "" : "請先同意服務條款及私隱政策。";
+
+            if (message) {
+                termsError.textContent = message;
+                termsError.style.display = "block";
+                termsRow.classList.add("error");
+                agreeTermsCheckbox.setAttribute("aria-invalid", "true");
+            } else {
+                termsError.textContent = "";
+                termsError.style.display = "none";
+                termsRow.classList.remove("error");
+                agreeTermsCheckbox.setAttribute("aria-invalid", "false");
+            }
+
+            return message;
+        }
+
+        /* =========================================================
+           4. Select：讀取 value/text、設定值、動態新增 option
+           ========================================================= */
+        function getSelectedCountryDetails() {
+            const selectedValue = countrySelect.value;
+            const selectedOption = countrySelect.options[countrySelect.selectedIndex];
+            const selectedText = selectedValue && selectedOption ? selectedOption.text : "未選擇";
+
+            return { selectedValue, selectedText };
+        }
+
+        document.getElementById("syncRegions").addEventListener("click", function () {
+            const newRegions = [
+                { value: "JP", text: "日本" },
+                { value: "SG", text: "新加坡" }
+            ];
+
+            for (const region of newRegions) {
+                const alreadyExists = Array.from(countrySelect.options).some(
+                    option => option.value === region.value
+                );
+
+                if (!alreadyExists) {
+                    const newOption = document.createElement("option");
+                    newOption.value = region.value;
+                    newOption.text = region.text;
+                    countrySelect.appendChild(newOption);
+                }
+            }
+
+            // 示範用 .value 主動選中指定 option。
+            countrySelect.value = "JP";
+            this.disabled = true;
+            this.textContent = "已同步日本、新加坡";
+            validateCountry();
+            refreshPreview();
+            setActionStatus("配送區域已更新，並示範用 countrySelect.value = 'JP' 切換到日本。");
+        });
+
+        /* =========================================================
+           5. .value / .checked：設定示範資料、偏好、清空、讀取
+           ========================================================= */
+        document.getElementById("fillDemo").addEventListener("click", function () {
+            usernameInput.value = "chan_tai_man";
+            emailInput.value = "taiman@example.com";
+            passwordInput.value = "Market2026";
+            countrySelect.value = "HK";
+            phoneInput.value = "+852 9123 4567";
+            addressInput.value = "香港九龍尖沙咀星光道 18 號 12 樓 A 室";
+
+            // 法律同意項目唔會自動勾選，保留俾使用者主動選擇。
+            agreeTermsCheckbox.checked = false;
+
+            validateUsername();
+            validateEmail();
+            validatePassword();
+            validateCountry();
+            validatePhone();
+            validateAddress();
+
+            // 未到送出階段，唔提早用紅字催促使用者勾選法律同意項目。
+            termsError.textContent = "";
+            termsError.style.display = "none";
+            termsRow.classList.remove("error");
+            agreeTermsCheckbox.setAttribute("aria-invalid", "false");
+
+            refreshPreview();
+            setActionStatus("已填入示範資料；請留意條款仍然需要你主動勾選。");
+        });
+
+        document.getElementById("applyPreferences").addEventListener("click", function () {
+            // Checkbox 用 .checked 設定 true / false。
+            newsletterCheckbox.checked = true;
+
+            // Radio 亦可逐個設定 .checked。
+            for (const radio of deliveryRadios) {
+                radio.checked = radio.value === "standard";
+            }
+
+            validateDelivery();
+            refreshPreview();
+            setActionStatus("已套用常用偏好：接收優惠通知＋標準配送；法律同意項目不受影響。");
+        });
+
+        document.getElementById("readValues").addEventListener("click", function () {
+            const username = usernameInput.value.trim();
+            const email = emailInput.value.trim();
+            const selectedDelivery = getSelectedDelivery();
+            const country = getSelectedCountryDetails();
+
+            // 使用 textContent 顯示使用者資料，避免把輸入當 HTML 插入頁面而造成 XSS 風險。
+            debugOutput.textContent = JSON.stringify(
+                {
+                    username,
+                    email,
+                    passwordLength: passwordInput.value.length,
+                    countryValue: country.selectedValue || "",
+                    countryText: country.selectedText,
+                    phone: phoneInput.value.trim(),
+                    address: addressInput.value.trim(),
+                    deliveryMethod: selectedDelivery || "",
+                    newsletterChecked: newsletterCheckbox.checked,
+                    termsChecked: agreeTermsCheckbox.checked
+                },
+                null,
+                2
+            );
+
+            setActionStatus("已用 .value、.checked、selectedIndex 同 .text 讀取目前資料。");
+        });
+
+        document.getElementById("clearForm").addEventListener("click", function () {
+            // 明確示範用空字串清空文字欄位。
+            usernameInput.value = "";
+            emailInput.value = "";
+            passwordInput.value = "";
+            phoneInput.value = "";
+            addressInput.value = "";
+
+            countrySelect.selectedIndex = 0;
+            newsletterCheckbox.checked = false;
+            agreeTermsCheckbox.checked = false;
+
+            for (const radio of deliveryRadios) {
+                radio.checked = false;
+            }
+
+            document.getElementById("togglePassword").setAttribute("aria-pressed", "false");
+            document.getElementById("togglePassword").textContent = "顯示密碼";
+            passwordInput.type = "password";
+
+            clearAllFeedback();
+            debugOutput.textContent = "按「讀取目前資料」查看 JavaScript 讀到嘅內容。";
+            refreshPreview();
+            setActionStatus("表單已用 input.value = '' 同 checkbox.checked = false 清空。");
+            usernameInput.focus();
+        });
+
+        /* =========================================================
+           6. 即時驗證：input、blur、change 同 debounce
+           ========================================================= */
+        const debouncedUsernameValidation = debounce(function () {
+            // 一般 function 入面嘅 this，就係目前觸發 input 事件嗰個輸入框。
+            const currentValue = this.value.trim();
+            validateUsername(currentValue !== "");
+            refreshPreview();
+        }, 350);
+
+        usernameInput.addEventListener("input", debouncedUsernameValidation);
+
+        // 郵箱要完整輸入先有意義，所以離開欄位（blur）先檢查，減少干擾。
+        emailInput.addEventListener("blur", function () {
+            validateEmail(true);
+        });
+
+        passwordInput.addEventListener("input", function () {
+            validatePassword(false);
+        });
+
+        phoneInput.addEventListener("blur", function () {
+            validatePhone(true);
+        });
+
+        addressInput.addEventListener("blur", function () {
+            validateAddress(true);
+        });
+
+        countrySelect.addEventListener("change", function () {
+            validateCountry();
+            refreshPreview();
+        });
+
+        for (const radio of deliveryRadios) {
+            radio.addEventListener("change", function () {
+                validateDelivery();
+                refreshPreview();
+            });
+        }
+
+        newsletterCheckbox.addEventListener("change", refreshPreview);
+
+        agreeTermsCheckbox.addEventListener("change", function () {
+            validateTerms();
+            refreshPreview();
+        });
+
+        document.getElementById("togglePassword").addEventListener("click", function () {
+            const willShowPassword = passwordInput.type === "password";
+            passwordInput.type = willShowPassword ? "text" : "password";
+            this.textContent = willShowPassword ? "隱藏密碼" : "顯示密碼";
+            this.setAttribute("aria-pressed", String(willShowPassword));
+            passwordInput.focus();
+        });
+
+        /* =========================================================
+           7. Submit：preventDefault、errors 陣列、總驗證、成功情景
+           ========================================================= */
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            errorSummary.style.display = "none";
+            successPanel.style.display = "none";
+            errorSummaryList.replaceChildren();
+
+            // 再次由 form.elements 讀值，模擬真實送出前整理資料。
+            const username = form.elements["username"].value.trim();
+            const email = form.elements["email"].value.trim();
+            const password = passwordInput.value;
+            const selectedDelivery = getSelectedDelivery();
+            const country = getSelectedCountryDetails();
+
+            let isValid = true;
+            const errors = [];
+            const invalidTargets = [];
+
+            const validationChecks = [
+                { message: validateUsername(true), target: usernameInput },
+                { message: validateEmail(true), target: emailInput },
+                { message: validatePassword(true), target: passwordInput },
+                { message: validateCountry(), target: countrySelect },
+                { message: validatePhone(true), target: phoneInput },
+                { message: validateAddress(true), target: addressInput },
+                { message: validateDelivery(), target: deliveryRadios[0] },
+                { message: validateTerms(), target: agreeTermsCheckbox }
+            ];
+
+            for (const check of validationChecks) {
+                if (check.message) {
+                    errors.push(check.message);
+                    invalidTargets.push(check.target);
+                    isValid = false;
+                }
+            }
+
+            if (!isValid) {
+                for (const message of errors) {
+                    const listItem = document.createElement("li");
+                    listItem.textContent = message;
+                    errorSummaryList.appendChild(listItem);
+                }
+
+                errorSummary.style.display = "block";
+                errorSummary.focus();
+
+                // 讀屏器先讀總結；短暫延後再將鍵盤焦點移到第一個錯誤欄位。
+                window.setTimeout(() => invalidTargets[0]?.focus(), 80);
+                setActionStatus(`驗證未通過，共有 ${errors.length} 個問題。`);
+                return;
+            }
+
+            // FormData 係真實網站常用嘅送出資料整理方式；本示範唔會作網絡請求。
+            const formData = new FormData(form);
+            const payload = Object.fromEntries(formData.entries());
+            payload.username = username;
+            payload.email = email;
+            payload.password = "（示範頁不顯示密碼內容）";
+            payload.countryText = country.selectedText;
+            payload.deliveryMethod = selectedDelivery;
+            payload.newsletter = newsletterCheckbox.checked;
+            payload.agreeTerms = agreeTermsCheckbox.checked;
+
+            successMessage.textContent = `${username}，你嘅示範帳戶已建立；常用配送地區係${country.selectedText}，配送方式係「${getDeliveryLabel(selectedDelivery)}」。`;
+            successPanel.style.display = "block";
+            successPanel.focus();
+
+            debugOutput.textContent = JSON.stringify(payload, null, 2);
+            setActionStatus("所有驗證已通過。真實專案下一步會用 fetch() 將資料安全送到後端。 ");
+        });
+
+        /* =========================================================
+           8. 即時預覽與重設輔助
+           ========================================================= */
+        function getDeliveryLabel(value) {
+            const labels = {
+                standard: "標準配送",
+                express: "特快配送",
+                pickup: "門市自取"
+            };
+
+            return labels[value] || "未選擇";
+        }
+
+        function refreshPreview() {
+            const country = getSelectedCountryDetails();
+            const selectedDelivery = getSelectedDelivery();
+            const username = usernameInput.value.trim();
+
+            document.getElementById("previewUsername").textContent = username || "尚未輸入";
+            document.getElementById("previewCountryValue").textContent = country.selectedValue || "未選擇";
+            document.getElementById("previewCountryText").textContent = country.selectedText;
+            document.getElementById("previewDelivery").textContent = getDeliveryLabel(selectedDelivery);
+            document.getElementById("previewNewsletter").textContent = newsletterCheckbox.checked
+                ? "true（已勾選）"
+                : "false（未勾選）";
+            document.getElementById("previewTerms").textContent = agreeTermsCheckbox.checked
+                ? "true（已勾選）"
+                : "false（未勾選）";
+        }
+
+        function clearAllFeedback() {
+            clearFieldError(usernameInput, usernameError);
+            clearFieldError(emailInput, emailError);
+            clearFieldError(passwordInput, passwordError);
+            clearFieldError(countrySelect, countryError);
+            clearFieldError(phoneInput, phoneError);
+            clearFieldError(addressInput, addressError);
+
+            usernameSuccess.style.display = "none";
+            deliveryError.style.display = "none";
+            deliveryError.textContent = "";
+            deliveryGroup.classList.remove("error");
+            deliveryGroup.setAttribute("aria-invalid", "false");
+
+            termsError.style.display = "none";
+            termsError.textContent = "";
+            termsRow.classList.remove("error");
+            agreeTermsCheckbox.setAttribute("aria-invalid", "false");
+
+            errorSummary.style.display = "none";
+            errorSummaryList.replaceChildren();
+            successPanel.style.display = "none";
+            successMessage.textContent = "";
+        }
+
+        refreshPreview();
+    </script>
+</body>
+
+</html>

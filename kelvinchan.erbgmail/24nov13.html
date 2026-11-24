@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>動態建立 DOM 元素示範</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: system-ui, sans-serif;
+            line-height: 1.6;
+            color: #222;
+            background-color: #f4f6f8;
+        }
+
+        main {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        section {
+            margin: 24px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background-color: #fff;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 5px;
+            font: inherit;
+            color: #fff;
+            background-color: #1858c2;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #14499c;
+        }
+
+        button:focus-visible {
+            outline: 3px solid #111;
+            outline-offset: 3px;
+        }
+
+        .hint {
+            color: #555;
+        }
+
+        /* 商品列表 */
+        .product-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .product-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .product-name {
+            flex: 1;
+            font-weight: bold;
+        }
+
+        .product-price {
+            color: #176b35;
+            white-space: nowrap;
+        }
+
+        #cartMessage {
+            font-weight: bold;
+        }
+
+        /* 學生表格 */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table caption {
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 10px;
+            border: 1px solid #ccc;
+            text-align: left;
+        }
+
+        .data-table th {
+            background-color: #eaf1fb;
+        }
+
+        /* 文章卡片 */
+        #cardContainer {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .card {
+            flex: 1 1 280px;
+            min-width: 0;
+            max-width: 360px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .card-image {
+            display: block;
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            background-color: #eee;
+        }
+
+        .card-body {
+            padding: 16px;
+        }
+
+        .card-title {
+            margin: 0 0 12px;
+        }
+
+        .card-content {
+            margin: 0 0 16px;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>動態建立 DOM 元素</h1>
+        <p>以下三個示範都由 JavaScript 根據資料建立元素，再加入網頁。</p>
+
+        <section>
+            <h2>1. 商品列表</h2>
+            <div id="productContainer"></div>
+            <p id="cartMessage" role="status">購物車：0 件商品，總額 NT$ 0。</p>
+            <p class="hint">此購物車只作前端示範；重新整理網頁後會重設。</p>
+        </section>
+
+        <section>
+            <h2>2. 學生表格</h2>
+            <div id="tableContainer" class="table-wrapper"></div>
+        </section>
+
+        <section>
+            <h2>3. 文章卡片</h2>
+            <p class="hint">按「顯示介紹」展開內容。示範圖片需要網絡連線。</p>
+            <div id="cardContainer"></div>
+        </section>
+
+        <noscript>請啟用 JavaScript，先可以顯示商品、表格同卡片。</noscript>
+    </main>
+
+    <!-- 放喺容器後面，確保執行時已經搵到相關元素。 -->
+    <script>
+        // ===== 1. 準備資料 =====
+        const products = [
+            { id: 1, name: "Laptop", price: 25000 },
+            { id: 2, name: "Mouse", price: 500 },
+            { id: 3, name: "Keyboard", price: 1500 }
+        ];
+
+        const studentData = [
+            { name: "Peter", age: 20, grade: "A" },
+            { name: "John", age: 21, grade: "B" },
+            { name: "Mary", age: 19, grade: "A" }
+        ];
+
+        // key 對應物件屬性；label 係表頭顯示文字。
+        const columns = [
+            { key: "name", label: "姓名" },
+            { key: "age", label: "年齡" },
+            { key: "grade", label: "成績" }
+        ];
+
+        const articles = [
+            {
+                title: "JavaScript Basics",
+                content: "學習 JavaScript 變數、條件判斷、迴圈同函式，建立程式設計基礎。",
+                image: "https://picsum.photos/seed/javascript/600/360"
+            },
+            {
+                title: "DOM Manipulation",
+                content: "學習選取、建立、修改同刪除 DOM 元素，令網頁可以動態更新。",
+                image: "https://picsum.photos/seed/dom/600/360"
+            },
+            {
+                title: "HTML",
+                content: "學習HTML",
+                image: ""
+            }
+        ];
+
+        // ===== 2. 選取容器及準備購物車狀態 =====
+        const productContainer = document.getElementById("productContainer");
+        const tableContainer = document.getElementById("tableContainer");
+        const cardContainer = document.getElementById("cardContainer");
+        const cartMessage = document.getElementById("cartMessage");
+
+        let cartCount = 0;
+        let cartTotal = 0;
+
+        // ===== 3. 根據資料建立商品列表 =====
+        function createProductList(products) {
+            const ul = document.createElement("ul");
+            ul.className = "product-list";
+
+            products.forEach((product) => {
+                const li = document.createElement("li");
+                li.className = "product-item";
+
+                const nameSpan = document.createElement("span");
+                nameSpan.className = "product-name";
+                nameSpan.textContent = product.name;
+
+                const priceSpan = document.createElement("span");
+                priceSpan.className = "product-price";
+                priceSpan.textContent = `NT$ ${product.price.toLocaleString("en-US")}`;
+
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = "加入購物車";
+                button.dataset.productId = product.id;
+                button.setAttribute("aria-label", `將 ${product.name} 加入購物車`);
+                // <div id="abc" data-xyz="somedata"></div>
+                // <button type="button" data-product-id="1" aria-label="將 Laptop 加入購物車">加入購物車</button>
+
+                // 每按一次，就增加一件商品及相應金額。
+                button.addEventListener("click", () => {
+                    cartCount += 1;
+                    cartTotal += product.price;
+                    cartMessage.textContent =
+                        `已加入 ${product.name}。購物車：${cartCount} 件商品，` +
+                        `總額 NT$ ${cartTotal.toLocaleString("en-US")}。`;
+                });
+
+                li.appendChild(nameSpan);
+                li.appendChild(priceSpan);
+                li.appendChild(button);
+                ul.appendChild(li);
+            });
+
+            return ul;
+        }
+
+        // ===== 4. 根據資料及欄位設定建立表格 =====
+        function createTable(data, columns) {
+            const table = document.createElement("table");
+            table.className = "data-table";
+
+            const caption = document.createElement("caption");
+            caption.textContent = "學生姓名、年齡及成績";
+            table.appendChild(caption);
+
+            const thead = document.createElement("thead");
+            const headerRow = document.createElement("tr");
+
+            columns.forEach((column) => {
+                const th = document.createElement("th");
+                th.scope = "col";
+                th.textContent = column.label;
+                headerRow.appendChild(th);
+            });
+
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement("tbody");
+
+            data.forEach((row) => {
+                const tr = document.createElement("tr");
+
+                // 按 columns 次序讀取指定屬性，確保內容對應表頭。
+                columns.forEach((column) => {
+                    const td = document.createElement("td");
+                    td.textContent = row[column.key] ?? "—";
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+
+            table.appendChild(tbody);
+            return table;
+        }
+
+        // ===== 5. 建立一張文章卡片 =====
+        function createCard(title, content, imageUrl) {
+            const card = document.createElement("article");
+            card.className = "card";
+
+            // 有圖片網址先建立 img；冇圖片亦可以建立卡片。
+            if (imageUrl) {
+                const img = document.createElement("img");
+                img.src = imageUrl;
+                img.alt = ""; // Picsum 圖片只作裝飾，唔代表文章內容。
+                img.className = "card-image";
+                img.width = 600;
+                img.height = 360;
+                img.loading = "lazy";
+                card.appendChild(img);
+            }
+
+            const cardBody = document.createElement("div");
+            cardBody.className = "card-body";
+
+            const cardTitle = document.createElement("h3");
+            cardTitle.className = "card-title";
+            cardTitle.textContent = title;
+
+            const cardContent = document.createElement("p");
+            cardContent.className = "card-content";
+            cardContent.textContent = content;
+            cardContent.hidden = true;
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "card-button";
+            button.textContent = "顯示介紹";
+            button.setAttribute("aria-expanded", "false");
+
+            button.addEventListener("click", () => {
+                cardContent.hidden = !cardContent.hidden;
+                button.textContent = cardContent.hidden ? "顯示介紹" : "收起介紹";
+                button.setAttribute("aria-expanded", String(!cardContent.hidden));
+            });
+
+            cardBody.appendChild(cardTitle);
+            cardBody.appendChild(cardContent);
+            cardBody.appendChild(button);
+            card.appendChild(cardBody);
+
+            return card;
+        }
+
+        // ===== 6. 呼叫函式，將建立好嘅元素加入網頁 =====
+        const productList = createProductList(products);
+        productContainer.appendChild(productList);
+
+        const table = createTable(studentData, columns);
+        tableContainer.appendChild(table);
+
+        articles.forEach((article) => {
+            const card = createCard(article.title, article.content, article.image);
+            cardContainer.appendChild(card);
+        });
+    </script>
+</body>
+</html>

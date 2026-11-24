@@ -1,0 +1,13 @@
+import { products } from "./products.js";
+
+console.log(products);
+
+const productList = document.getElementById("productList");
+
+products.forEach(product => {
+    const li = document.createElement("li");
+
+    li.textContent = `${product.name} - HK$ ${product.price}`;
+
+    productList.appendChild(li);
+});

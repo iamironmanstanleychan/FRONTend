@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkbox 10 選 3</title>
+
+    <style>
+        label {
+            display: block;
+            margin: 10px 0;
+        }
+
+        label:has(input:disabled) {
+            color: #aaa;
+        }
+
+        button {
+            padding: 8px 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>選擇你最喜愛的三項運動</h2>
+
+    <form id="sportsForm">
+
+        <label><input type="checkbox" name="sports" value="足球"> 足球</label>
+        <label><input type="checkbox" name="sports" value="籃球"> 籃球</label>
+        <label><input type="checkbox" name="sports" value="羽毛球"> 羽毛球</label>
+        <label><input type="checkbox" name="sports" value="網球"> 網球</label>
+        <label><input type="checkbox" name="sports" value="游泳"> 游泳</label>
+        <label><input type="checkbox" name="sports" value="跑步"> 跑步</label>
+        <label><input type="checkbox" name="sports" value="單車"> 單車</label>
+        <label><input type="checkbox" name="sports" value="排球"> 排球</label>
+        <label><input type="checkbox" name="sports" value="乒乓球"> 乒乓球</label>
+        <label><input type="checkbox" name="sports" value="健身"> 健身</label>
+
+        <p id="message">已選擇 0 / 3 項</p>
+
+        <button type="submit" id="submitBtn" disabled>提交</button>
+
+    </form>
+
+    <script>
+        const form = document.querySelector("#sportsForm");
+        const checkboxes = form.querySelectorAll("input[type='checkbox']");
+        const message = document.querySelector("#message");
+        const submitBtn = document.querySelector("#submitBtn");
+
+        const max = 3;
+
+        for (const checkbox of checkboxes) {
+
+            checkbox.addEventListener("change", function () {
+
+                // 計算已選取的數量
+                const checked = form.querySelectorAll("input:checked");
+                const count = checked.length;
+
+                // 更新提示文字
+                message.textContent = `已選擇 ${count} / ${max} 項`;
+
+                // 控制未選取的 checkbox
+                for (const item of checkboxes) {
+
+                    if (!item.checked) {
+                        item.disabled = count >= max;
+                    }
+
+                }
+
+                // 必須選滿 3 項才可以提交
+                submitBtn.disabled = count !== max;
+
+            });
+
+        }
+
+        form.addEventListener("submit", function (event) {
+
+            event.preventDefault();
+
+            const checked = form.querySelectorAll("input:checked");
+            const selected = [];
+
+            for (const item of checked) {
+                selected.push(item.value);
+            }
+
+            alert("你選擇了：" + selected.join("、"));
+
+        });
+    </script>
+
+</body>
+
+</html>

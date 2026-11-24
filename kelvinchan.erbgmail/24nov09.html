@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>事件傳播示範：冒泡與捕獲</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: #f3f5fa;
+      color: #17243b;
+      font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    main { max-width: 1160px; margin: auto; padding: 36px 20px 56px; }
+    h1, h2, h3, p { margin: 0 0 12px; }
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.3; }
+    h2 { font-size: 23px; }
+    h3 { font-size: 18px; }
+    a { color: #1d4ed8; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    code { overflow-wrap: anywhere; }
+    button, input, select { font: inherit; }
+    button, select { min-height: 42px; }
+    button {
+      padding: 8px 16px;
+      border: 1px solid #1d4ed8;
+      border-radius: 8px;
+      background: #1d4ed8;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(.93); }
+    button.secondary { border-color: #c5cfdf; background: white; color: #25344d; }
+    button.text-button {
+      min-height: auto; padding: 0; border: 0; border-radius: 2px;
+      background: transparent; color: #1d4ed8; text-align: left; text-decoration: underline;
+    }
+    :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+    select, input[type="text"] {
+      max-width: 100%; padding: 8px 10px;
+      border: 1px solid #a8b6ca; border-radius: 7px; background: white; color: #17243b;
+    }
+    .intro { max-width: 850px; margin-top: 14px; color: #475569; }
+    .phases, nav, .toolbar, .status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .phases { margin: 20px 0 14px; }
+    .phases span { padding: 7px 12px; border-radius: 7px; background: #e3eafb; }
+    nav { margin: 20px 0 28px; gap: 10px 20px; }
+    .demo {
+      margin-bottom: 26px; padding: 25px; border: 1px solid #dce2ec;
+      border-left: 5px solid #be123c; border-radius: 14px; background: white;
+      scroll-margin-top: 20px;
+    }
+    .demo[data-mode="fixed"] { border-left-color: #047857; }
+    .number { color: #64748b; margin-right: 8px; }
+    .instruction, .tip { color: #526079; font-size: 15px; }
+    .toolbar { padding: 14px 0 20px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+    .layout > *, .demo > * { min-width: 0; }
+    .stage { padding: 20px; border: 1px solid #dbe3ef; border-radius: 10px; background: #f8fafc; }
+    .log {
+      min-height: 232px; max-height: 340px; margin: 0; padding: 17px;
+      overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+      border-radius: 10px; background: #111c30; color: #e4edff;
+      font-size: 14px; line-height: 1.7;
+    }
+    .status { margin-top: 15px; }
+    .status span { padding: 5px 10px; border-radius: 6px; background: #e8edf5; }
+    .result { margin-top: 14px; padding: 12px; border-radius: 7px; background: #fff2dc; color: #7c3a08; }
+    details { margin-top: 18px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+    summary { cursor: pointer; color: #1d4ed8; font-weight: 600; }
+    .source { overflow: auto; padding: 16px; border-radius: 8px; background: #eef2f7; font-size: 14px; }
+    .source code { white-space: pre; overflow-wrap: normal; }
+    .product { padding: 20px; border: 2px solid #a7bce4; border-radius: 10px; background: white; cursor: pointer; }
+    .product-symbol { margin-bottom: 8px; font-size: 36px; }
+    .price { color: #475569; }
+    .overlay { display: grid; place-items: center; min-height: 250px; padding: 30px; border-radius: 9px; background: #64748b; }
+    .dialog-box { width: 100%; max-width: 310px; padding: 20px; border-radius: 9px; background: white; }
+    .dialog-box label { display: block; margin-bottom: 6px; }
+    .dialog-box input { width: 100%; }
+    .reopen { margin-bottom: 12px; }
+    .closed-message { min-height: 250px; display: grid; place-items: center; border: 2px dashed #cbd5e1; border-radius: 9px; }
+    .dropdown { padding: 14px; border: 2px dashed #afc1e1; border-radius: 9px; background: white; }
+    .menu { list-style: none; margin: 12px 0 0; padding: 6px; border: 1px solid #dce2ec; border-radius: 8px; }
+    .menu button { width: 100%; border: 0; background: white; color: #17243b; text-align: left; }
+    .menu button:hover { background: #e8efff; }
+    .outside { margin-top: 16px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    caption { text-align: left; margin-bottom: 8px; color: #526079; }
+    th, td { padding: 12px 9px; border-bottom: 1px solid #dce2ec; text-align: left; }
+    th { background: #e8edf5; white-space: nowrap; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f0f5ff; }
+    input[type="checkbox"] { width: 22px; height: 22px; vertical-align: middle; accent-color: #1d4ed8; cursor: pointer; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    footer { color: #526079; font-size: 15px; }
+    @media (max-width: 760px) {
+      main { padding: 24px 12px 40px; }
+      .demo { padding: 18px 14px; }
+      .layout { grid-template-columns: 1fr; }
+      .stage { padding: 14px; }
+      .log { min-height: 180px; }
+      .overlay { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>一個 click，點解做咗兩件事？</h1>
+      <p class="intro">切換「問題寫法／修正寫法」，親手試四個事件傳播情境。每個例子都會顯示實際執行次序、target、currentTarget 同事件階段。</p>
+      <div class="phases">
+        <span>1 捕獲：祖先向內傳</span>
+        <span>2 目標：到達被點擊元素</span>
+        <span>3 冒泡：向外傳返祖先</span>
+      </div>
+      <p class="tip">紀錄只列出實際執行嘅 listener。所有操作以本頁狀態模擬，可以反覆測試。</p>
+      <nav>
+        <a href="#demo1">01 商品卡片</a>
+        <a href="#demo2">02 彈出視窗</a>
+        <a href="#demo3">03 下拉選單</a>
+        <a href="#demo4">04 捕獲階段</a>
+      </nav>
+    </header>
+    <noscript><p>請啟用 JavaScript，先可以操作以下示範。</p></noscript>
+
+    <section class="demo" id="demo1" data-mode="bug">
+      <h2><span class="number">01</span>加入購物車，卻開埋商品詳情</h2>
+      <p class="instruction">試撳「加入購物車」，再切換修正模式重試。撳商品名稱或卡片背景，仍然應該開啟詳情。</p>
+      <div class="toolbar">
+        <label for="mode1">示範模式</label>
+        <select id="mode1"><option value="bug">問題寫法</option><option value="fixed">修正寫法</option></select>
+        <button type="button" class="secondary" id="reset1">重設本例</button>
+      </div>
+      <div class="layout">
+        <div class="stage">
+          <article class="product" id="productCard">
+            <div class="product-symbol">🖱️</div>
+            <h3><button type="button" class="text-button" id="productName">無線滑鼠</button></h3>
+            <p class="price">HK$199 · 靜音按鍵 · 藍牙連接</p>
+            <button type="button" id="cartButton"><span id="cartIcon">🛒</span> 加入購物車</button>
+          </article>
+          <div class="status">
+            <span>購物車：<strong id="cartCount">0</strong> 件</span>
+            <span>詳情開啟：<strong id="productOpenCount">0</strong> 次</span>
+          </div>
+          <p class="result" id="productDetails" hidden>商品詳情已開啟：無線滑鼠，售價 HK$199。</p>
+        </div>
+        <div><h3>執行紀錄</h3><pre class="log" id="log1"></pre></div>
+      </div>
+      <p class="tip">修正重點：購物車按鈕呼叫 stopPropagation()，阻止同一個 click 再傳到卡片。</p>
+      <details><summary>查看本例事件程式碼</summary><pre class="source"><code id="code1"></code></pre></details>
+    </section>
+
+    <section class="demo" id="demo2" data-mode="bug">
+      <h2><span class="number">02</span>撳視窗內容，視窗卻關閉</h2>
+      <p class="instruction">先撳白色框內嘅文字或輸入欄位，再試灰色背景。只有直接撳灰色背景先應該關閉。</p>
+      <div class="toolbar">
+        <label for="mode2">示範模式</label>
+        <select id="mode2"><option value="bug">問題寫法</option><option value="fixed">修正寫法</option></select>
+        <button type="button" class="secondary" id="reset2">重設本例</button>
+      </div>
+      <div class="layout">
+        <div class="stage">
+          <button type="button" class="secondary reopen" id="reopenButton">重新開啟視窗</button>
+          <div class="overlay" id="overlay">
+            <div class="dialog-box" id="dialogBox">
+              <h3>編輯備註</h3>
+              <p>撳呢段文字，應該保持開啟。</p>
+              <label for="noteInput">訂單備註</label>
+              <input type="text" id="noteInput" placeholder="例如：請於下午送貨">
+            </div>
+          </div>
+          <div class="closed-message" id="closedMessage" hidden>視窗已關閉，請按上面按鈕重開。</div>
+          <p class="tip">呢度用頁內灰色容器模擬視窗背景，方便觀察傳播。</p>
+        </div>
+        <div><h3>執行紀錄</h3><pre class="log" id="log2"></pre></div>
+      </div>
+      <p class="tip">修正重點：只有 target === currentTarget 時先關閉，即直接撳中背景本身。</p>
+      <details><summary>查看本例事件程式碼</summary><pre class="source"><code id="code2"></code></pre></details>
+    </section>
+
+    <section class="demo" id="demo3" data-mode="bug">
+      <h2><span class="number">03</span>下拉選單一打開，就立即關閉</h2>
+      <p class="instruction">撳「我的帳戶」。修正後，再撳選單選項或下面嘅外部位置，觀察 document 點樣判斷。</p>
+      <div class="toolbar">
+        <label for="mode3">示範模式</label>
+        <select id="mode3"><option value="bug">問題寫法</option><option value="fixed">修正寫法</option></select>
+        <button type="button" class="secondary" id="reset3">重設本例</button>
+      </div>
+      <div class="layout">
+        <div class="stage">
+          <div class="dropdown" id="dropdown">
+            <button type="button" id="menuButton">我的帳戶 <span id="menuIcon">▾</span></button>
+            <ul class="menu" id="menu" hidden>
+              <li><button type="button" id="profileButton">個人資料</button></li>
+              <li><button type="button" id="settingsButton">帳戶設定</button></li>
+            </ul>
+            <p class="tip">虛線範圍包括開啟按鈕同選單。</p>
+          </div>
+          <button type="button" class="secondary outside" id="outsideButton">試撳呢個選單外部位置</button>
+          <div class="status"><span id="menuState">選單已關閉</span></div>
+          <p id="menuChoice">尚未選擇項目。</p>
+        </div>
+        <div><h3>執行紀錄</h3><pre class="log" id="log3"></pre></div>
+      </div>
+      <p class="tip">修正重點：用 dropdown.contains(event.target) 判斷範圍。其他例子如果停止冒泡，document 就可能收唔到嗰次外部點擊。</p>
+      <details><summary>查看本例事件程式碼</summary><pre class="source"><code id="code3"></code></pre></details>
+    </section>
+
+    <section class="demo" id="demo4" data-mode="bug">
+      <h2><span class="number">04</span>父層捕獲先執行，子層阻止已太遲</h2>
+      <p class="instruction">直接撳 checkbox 方格。即使 checkbox 呼叫 stopPropagation()，父層喺捕獲階段做咗嘅操作都唔會撤銷。</p>
+      <div class="toolbar">
+        <label for="mode4">示範模式</label>
+        <select id="mode4"><option value="bug">問題寫法</option><option value="fixed">修正寫法</option></select>
+        <button type="button" class="secondary" id="reset4">重設本例</button>
+      </div>
+      <div class="layout">
+        <div class="stage">
+          <div class="table-wrap">
+            <table>
+              <caption>撳訂單名稱或資料列開啟詳情；方格只用嚟選取。</caption>
+              <thead><tr><th scope="col">選取</th><th scope="col">訂單</th><th scope="col">金額</th></tr></thead>
+              <tbody>
+                <tr id="orderRow">
+                  <td><input type="checkbox" id="orderCheckbox"><label class="visually-hidden" for="orderCheckbox">選取 HK-1024 訂單</label></td>
+                  <td><button type="button" class="text-button" id="orderName">HK-1024</button></td>
+                  <td>HK$199</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="status">
+            <span id="orderSelection">未選取</span>
+            <span>詳情開啟：<strong id="orderOpenCount">0</strong> 次</span>
+          </div>
+          <p class="result" id="orderDetails" hidden>訂單詳情已開啟：HK-1024，無線滑鼠 × 1。</p>
+        </div>
+        <div><h3>執行紀錄</h3><pre class="log" id="log4"></pre></div>
+      </div>
+      <p class="tip">修正重點：父層仍然使用 capture: true，但會先排除 input／label 嘅點擊。</p>
+      <details><summary>查看本例事件程式碼</summary><pre class="source"><code id="code4"></code></pre></details>
+    </section>
+
+    <footer>
+      <p>紀錄每次顯示最近一個 click。撳按鈕內嘅圖示時，target 可以係圖示，而按鈕 listener 可能已經處於冒泡階段。</p>
+      <p>stopPropagation() 控制事件傳播；preventDefault() 控制瀏覽器預設行為，兩者用途不同。</p>
+    </footer>
+  </main>
+
+  <script>
+    // ===== 共用工具：選取元素、判斷模式、顯示執行紀錄 =====
+    const $ = (selector) => document.querySelector(selector);
+    const lastEvents = [];
+    const lineCounts = [];
+    const phaseNames = ["無", "捕獲階段 (1)", "目標階段 (2)", "冒泡階段 (3)"];
+
+    function isFixed(number) {
+      return $("#mode" + number).value === "fixed";
+    }
+
+    function elementName(element) {
+      if (element === document) return "document";
+      return element.id ? "#" + element.id : element.tagName.toLowerCase();
+    }
+
+    function record(number, event, message) {
+      const output = $("#log" + number);
+      // 同一個 click 嘅不同 listener，共用同一份紀錄。
+      if (lastEvents[number] !== event) {
+        output.textContent = "";
+        lastEvents[number] = event;
+        lineCounts[number] = 0;
+      }
+      lineCounts[number]++;
+      // 即時讀取 currentTarget，避免事件處理完成後變成 null。
+      output.textContent += lineCounts[number] + ". " + message + "\n"
+        + "   " + phaseNames[event.eventPhase] + "\n"
+        + "   target: " + elementName(event.target) + "\n"
+        + "   currentTarget: " + elementName(event.currentTarget) + "\n\n";
+    }
+
+    // ===== 例子 1：按鈕 click 冒泡到商品卡片 =====
+    const card = $("#productCard");
+    const cartButton = $("#cartButton");
+    let cartCount = 0;
+    let productOpenCount = 0;
+
+    function handleCartClick(event) {
+      if (isFixed(1)) event.stopPropagation();
+      cartCount++;
+      $("#cartCount").textContent = cartCount;
+      record(1, event, isFixed(1)
+        ? "加入購物車；已呼叫 stopPropagation()。"
+        : "加入購物車；事件會繼續向外傳播。");
+    }
+
+    function handleCardClick(event) {
+      productOpenCount++;
+      $("#productOpenCount").textContent = productOpenCount;
+      $("#productDetails").hidden = false;
+      record(1, event, "商品卡片收到 click，開啟商品詳情。");
+    }
+
+    cartButton.addEventListener("click", handleCartClick);
+    card.addEventListener("click", handleCardClick);
+
+    // ===== 例子 2：只接受直接點擊背景本身 =====
+    const overlay = $("#overlay");
+
+    function handleOverlayClick(event) {
+      if (isFixed(2) && event.target !== event.currentTarget) {
+        record(2, event, "背景收到內容區嘅 click，判斷後保持開啟。");
+        return;
+      }
+      overlay.hidden = true;
+      $("#closedMessage").hidden = false;
+      record(2, event, "背景執行關閉視窗。");
+    }
+
+    overlay.addEventListener("click", handleOverlayClick);
+    $("#reopenButton").addEventListener("click", () => resetDemo(2));
+
+    // ===== 例子 3：同一個 click 先開啟，再傳到 document =====
+    const dropdown = $("#dropdown");
+    const menu = $("#menu");
+    const menuButton = $("#menuButton");
+
+    function setMenuOpen(open) {
+      menu.hidden = !open;
+      $("#menuState").textContent = open ? "選單已開啟" : "選單已關閉";
+    }
+
+    function handleMenuButtonClick(event) {
+      setMenuOpen(menu.hidden);
+      record(3, event, menu.hidden ? "按鈕收起選單。" : "按鈕打開選單。");
+    }
+
+    function handleDocumentClick(event) {
+      const inside = dropdown.contains(event.target);
+      // 選單已關閉時，略過其他區域嘅點擊，避免無關紀錄。
+      if (menu.hidden && !inside) return;
+
+      if (isFixed(3) && inside) {
+        record(3, event, "document 收到 click；位於選單區域內，保持目前狀態。");
+        return;
+      }
+      setMenuOpen(false);
+      record(3, event, isFixed(3)
+        ? "document 判斷為外部點擊，關閉選單。"
+        : "document 冇判斷點擊範圍，立即關閉選單。");
+    }
+
+    menuButton.addEventListener("click", handleMenuButtonClick);
+    document.addEventListener("click", handleDocumentClick);
+    for (const option of menu.querySelectorAll("button")) {
+      option.addEventListener("click", (event) => {
+        $("#menuChoice").textContent = "已選擇：" + option.textContent;
+        record(3, event, "選擇「" + option.textContent + "」。");
+      });
+    }
+
+    // ===== 例子 4：祖先捕獲 listener 比 checkbox 先執行 =====
+    const orderRow = $("#orderRow");
+    const checkbox = $("#orderCheckbox");
+    let orderOpenCount = 0;
+
+    function handleOrderClick(event) {
+      if (isFixed(4) && event.target.closest("input, label")) {
+        record(4, event, "父層先收到 click，但識別到勾選操作，略過開啟詳情。");
+        return;
+      }
+      orderOpenCount++;
+      $("#orderOpenCount").textContent = orderOpenCount;
+      $("#orderDetails").hidden = false;
+      record(4, event, "父層喺捕獲階段先執行：開啟訂單詳情。");
+    }
+
+    function handleCheckboxClick(event) {
+      event.stopPropagation();
+      $("#orderSelection").textContent = checkbox.checked ? "已選取" : "未選取";
+      record(4, event, "checkbox 呼叫 stopPropagation()；之前嘅操作唔會撤銷。");
+    }
+
+    orderRow.addEventListener("click", handleOrderClick, { capture: true });
+    checkbox.addEventListener("click", handleCheckboxClick);
+
+    // ===== 重設：每個 listener 只註冊一次，切換模式唔會重複加入 =====
+    function resetDemo(number) {
+      $("#demo" + number).dataset.mode = isFixed(number) ? "fixed" : "bug";
+      $("#log" + number).textContent = "操作示範區後，呢度會顯示執行次序。";
+      lastEvents[number] = null;
+      lineCounts[number] = 0;
+
+      if (number === 1) {
+        cartCount = 0;
+        productOpenCount = 0;
+        $("#cartCount").textContent = "0";
+        $("#productOpenCount").textContent = "0";
+        $("#productDetails").hidden = true;
+      } else if (number === 2) {
+        overlay.hidden = false;
+        $("#closedMessage").hidden = true;
+        $("#noteInput").value = "";
+      } else if (number === 3) {
+        setMenuOpen(false);
+        $("#menuChoice").textContent = "尚未選擇項目。";
+      } else if (number === 4) {
+        checkbox.checked = false;
+        orderOpenCount = 0;
+        $("#orderOpenCount").textContent = "0";
+        $("#orderSelection").textContent = "未選取";
+        $("#orderDetails").hidden = true;
+      }
+    }
+
+    for (let number = 1; number <= 4; number++) {
+      $("#mode" + number).addEventListener("change", () => resetDemo(number));
+      $("#reset" + number).addEventListener("click", () => resetDemo(number));
+      resetDemo(number);
+    }
+
+    // 直接顯示實際使用嘅函式，方便對照效果與程式碼。
+    function showCode(number, handlers, registration) {
+      $("#code" + number).textContent =
+        "// isFixed(" + number + ")：目前是否選擇修正模式\n"
+        + "// record()：只負責顯示執行紀錄\n\n"
+        + handlers.map((handler) => handler.toString()).join("\n\n")
+        + "\n\n" + registration;
+    }
+
+    showCode(1, [handleCartClick, handleCardClick],
+      'cartButton.addEventListener("click", handleCartClick);\ncard.addEventListener("click", handleCardClick);');
+    showCode(2, [handleOverlayClick],
+      'overlay.addEventListener("click", handleOverlayClick);');
+    showCode(3, [handleMenuButtonClick, handleDocumentClick],
+      'menuButton.addEventListener("click", handleMenuButtonClick);\ndocument.addEventListener("click", handleDocumentClick);');
+    showCode(4, [handleOrderClick, handleCheckboxClick],
+      'orderRow.addEventListener("click", handleOrderClick, { capture: true });\ncheckbox.addEventListener("click", handleCheckboxClick);');
+  </script>
+</body>
+</html>

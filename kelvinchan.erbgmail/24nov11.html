@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Validation Demo</title>
+</head>
+
+<body>
+    <h1>Email Validation Demo</h1>
+
+    <label for="email">請輸入 Email：</label>
+    <input type="text" id="email" placeholder="例如：user@example.com">
+    <button id="checkBtn" type="button">檢查</button>
+
+    <p id="result"></p>
+
+    <script>
+        function isValidEmail(email) {
+            if (typeof email !== "string") return false;
+
+            email = email.trim();
+
+            if (email.length === 0 || email.length > 254) return false;
+
+            const atIndex = email.indexOf("@");
+            if (atIndex === -1 || atIndex !== email.lastIndexOf("@")) return false;
+
+            const local = email.slice(0, atIndex);
+            const domain = email.slice(atIndex + 1);
+
+            if (local.length === 0 || local.length > 64) return false;
+            if (domain.length === 0) return false;
+
+            const localRegex = /^(?!\.)(?!.*\.\.)([A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+)(?<!\.)$/;
+            if (!localRegex.test(local)) return false;
+
+            if (domain.includes("..")) return false;
+
+            const labels = domain.split(".");
+            if (labels.length < 2) return false;
+
+            const domainLabelRegex = /^(?!-)[A-Za-z0-9-]{1,63}(?<!-)$/;
+            for (const label of labels) {
+                if (!domainLabelRegex.test(label)) return false;
+            }
+
+            const tld = labels[labels.length - 1];
+            if (tld.length < 2) return false;
+
+            return true;
+        }
+
+        const input = document.getElementById("email");
+        const result = document.getElementById("result");
+        const button = document.getElementById("checkBtn");
+
+        button.addEventListener("click", function () {
+            const email = input.value;
+
+            if (isValidEmail(email)) {
+                result.textContent = "✅ Email 格式通過";
+            } else {
+                result.textContent = "❌ Email 格式不正確";
+            }
+        });
+    </script>
+</body>
+
+</html>
